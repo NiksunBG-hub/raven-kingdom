@@ -1,6 +1,6 @@
 // Екрани, управление, прогрес и запис.
 (function(){
-const $=i=>document.getElementById(i),KEY='ravenhold_v1',BKEY='ravenhold_battle_v1',VERSION='0.4.1';
+const $=i=>document.getElementById(i),KEY='ravenhold_v1',BKEY='ravenhold_battle_v1',VERSION='0.4.2';
 const el={title:$('title'),camp:$('camp'),hud:$('hud'),modal:$('modal'),sheet:$('sheet')};
 let S=null,scr='',paused=false,acc=0,last=0,hudT=0,saveT=0,speed=1,cam0=null;
 // --- запис
@@ -26,9 +26,9 @@ function show(n){scr=n;el.title.hidden=n!=='title';el.camp.hidden=n!=='camp';el.
 // --- начален екран
 function title(){show('title');V0();let sv=null;try{sv=JSON.parse(localStorage.getItem(BKEY))}catch(e){}
  el.title.innerHTML=`<div><h1>${_('Гарвановото кралство','The Raven Kingdom')}</h1><p class="sub">${_('Построй база. Събери войска. Играй срещу ботове или приятели.','Build a base. Raise an army. Play against bots or friends.')}</p></div>
- <div class="go">${sv&&sv.v===1&&!sv.over?`<button class="btn" data-a="cont">${_('Продължи битката','Continue battle')}</button><button class="txt" data-a="play">${_('Друга игра','Another game')}</button>`:RApp.saved()?`<button class="btn" data-a="rcont">${_('Продължи играта','Continue game')}</button><button class="txt" data-a="play">${_('Друга игра','Another game')}</button>`:`<button class="btn" data-a="play">${ic('swords')}${_('Играй','Play')}</button>`}</div>
+ <div class="go">${sv&&sv.v===1&&!sv.over?`<button class="btn" data-a="cont">${_('Продължи битката','Continue battle')}</button><button class="txt" data-a="play">${_('Друга игра','Another game')}</button>`:RApp.savedMp()&&!RApp.saved()?`<button class="btn" data-a="play">${ic('swords')}${_('Играй','Play')}</button><button class="txt" data-a="mpcont">${_('Продължи играта с приятели','Continue the game with friends')}</button>`:RApp.saved()?`<button class="btn" data-a="rcont">${_('Продължи играта','Continue game')}</button><button class="txt" data-a="play">${_('Друга игра','Another game')}</button>`:`<button class="btn" data-a="play">${ic('swords')}${_('Играй','Play')}</button>`}</div>
  <button class="sq lang" data-a="lang">${G.lang==='bg'?'EN':'БГ'}</button>`;
- el.title.onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;Snd.init();Snd.play('tap');if(a==='lang'){G.lang=G.lang==='bg'?'en':'bg';save();title()}if(a==='cont'){S=sv;S.ev=[];enter()}if(a==='play')RApp.modes();if(a==='rcont')RApp.resume()}}
+ el.title.onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;Snd.init();Snd.play('tap');if(a==='lang'){G.lang=G.lang==='bg'?'en':'bg';save();title()}if(a==='cont'){S=sv;S.ev=[];enter()}if(a==='play')RApp.modes();if(a==='rcont')RApp.resume();if(a==='mpcont')RApp.resumeMp()}}
 const V0=()=>{View.world(D.W,D.H);View.reset();View.top=0;View.bot=0;View.size()};
 // --- карта на кампанията
 function camp(scroll=true){daily();show('camp');const n=next(),dot=(c)=>c?'<i class="dot"></i>':'';const qd=G.q.some(q=>!q.got&&q.n>=D.quests.find(x=>x.id===q.id).g);
@@ -142,5 +142,6 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,last?(t-last
 window.App={$,el,_,ic,im,modal,closeM,toast,costH,show,save,title,setRows,setA,G:()=>G,scr:()=>scr,playCamp:()=>{if(!G.wins&&!Object.keys(G.stars).length&&!G.loss[0])start(0,'sun');else camp()}};
 window.__game={get S(){return S},set S(v){S=v},get G(){return G},start,camp,frame,tap,set speed(v){speed=v}};
 Snd.on.snd=G.snd;Snd.on.mus=G.mus;daily();
-Promise.all([View.load(p=>$('ldbar').style.width=p*100+'%'),document.fonts?document.fonts.load('800 20px "Alegreya SC"','Гa').catch(()=>{}):0]).then(()=>{$('loading').remove();title();requestAnimationFrame(frame);const m=/[?&]staya=(\d{5})/.exec(location.search);if(m)RApp.joinLink(m[1])}).catch(()=>{$('loading').innerHTML='<b>Играта не се зареди</b><button class="btn" onclick="location.reload()">Опитай пак</button>'});
+// чакат се и останалите скриптове: при кеширани картинки зареждането свършва преди тях
+Promise.all([new Promise(ok=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',ok):ok()),View.load(p=>$('ldbar').style.width=p*100+'%'),document.fonts?document.fonts.load('800 20px "Alegreya SC"','Гa').catch(()=>{}):0]).then(()=>{title();$('loading').remove();requestAnimationFrame(frame);const m=/[?&]staya=(\d{5})/.exec(location.search);if(m)RApp.joinLink(m[1])}).catch(e=>{console.error(e);const l=$('loading');if(l)l.innerHTML='<b>Играта не се зареди</b><button class="btn" onclick="location.reload()">Опитай пак</button>'});
 })();

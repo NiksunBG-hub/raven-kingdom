@@ -7,7 +7,7 @@
 - `js/sim.js`, `js/data.js`, `js/app.js` поход, общи данни и меню
 - `tools/` скриптове, с които са подготвени рисунките
 
-Записи в браузъра: `ravenhold_v1`, `ravenhold_battle_v1`, `ravenhold_rts_v1`. Не се преименуват.
-При промяна на правилата се сменя `N.ver` в `js/net.js`.
+Записи в браузъра: `ravenhold_v1`, `ravenhold_battle_v1`, `ravenhold_rts_v1`, `ravenhold_mp_v1` (игра с приятели: начало + всички заповеди). Не се преименуват.
+При промяна на правилата се сменят `N.ver` в `js/net.js` и `R.RULES` в `js/rts.js`.
 
 `js/peerjs.min.js` е библиотеката PeerJS (лиценз MIT).

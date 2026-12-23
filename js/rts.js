@@ -3,7 +3,7 @@
 // няма Math.random, няма синуси/hypot/pow (браузърите ги закръглят различно), само + - * / и sqrt.
 (function(G){
 const D=G.D||require('./data.js');
-const R={W:2400,H:1600,C:40,V:1};
+const R={W:2400,H:1600,C:40,V:1,RULES:1}; // RULES се вдига при всяка промяна на правилата: запазените игри с приятели се преиграват от заповедите
 const GW=R.W/R.C,GH=R.H/R.C;
 const hyp=(x,y)=>Math.sqrt(x*x+y*y),abs=Math.abs,min=Math.min,max=Math.max;
 const rnd=S=>{let t=S.rs=(S.rs+0x6D2B79F5)|0;t=Math.imul(t^t>>>15,1|t);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};

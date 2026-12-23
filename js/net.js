@@ -58,7 +58,7 @@ N.host=async(name,opt,cb)=>{let T,code;const H={host:true,ph:'lobby',opt,name,gu
   else{o.cfg=H.cfg;const L=[...H.guests.values()].filter(g=>g.on&&g.slot>=0);const fresh=L.filter(g=>H.log.length-g.ack<=40),old=L.filter(g=>H.log.length-g.ack>40).sort((a,b)=>a.ack-b.ack)[0];o.m=part(H,fresh.length?Math.min(...fresh.map(g=>g.ack)):H.log.length);if(old){o.r=part(H,old.ack);o.r.p=old.id}o.s={};for(const g of L)o.s[g.id]=[g.seq,g.e]}
   T.set(o)};
  H.timer=setInterval(()=>{const now=performance.now();for(const g of H.guests.values()){const gone=now-g.at>(H.ph==='lobby'?9000:20000);if(H.ph==='lobby'){if(gone){H.guests.delete(g.id);H.dirty=true}}else if(gone&&g.on){g.on=false;H.queue.push([g.slot,['bot']]);cb('left',g)}else if(!gone&&!g.on&&!g.bye){g.on=true;H.queue.push([g.slot,['hum']]);cb('back',g)}}if(H.dirty){H.dirty=false;cb('lobby')}H.pub()},T.rate);
- H.start=cfg=>{H.cfg=cfg;H.ph='play';for(const g of H.guests.values()){g.slot=cfg.ps.findIndex(p=>p.id===g.id);g.at=performance.now()}H.pub()};
+ H.replay=-1;H.start=(cfg,old)=>{H.cfg=cfg;H.ph='play';if(old){H.log=old.log;H.k=H.replay=old.k}for(const g of H.guests.values()){g.slot=cfg.ps.findIndex(p=>p.id===g.id);g.at=performance.now()}H.pub()};
  // вика се преди всяка стъпка k+1: връща заповедите, които влизат в сила сега
  H.take=k=>{const L=H.queue;H.queue=[];for(const[p,c]of L)H.log.push([k,p,c]);H.k=k;return L};
  H.send=c=>H.queue.push([H.me,c]);H.close=()=>{clearInterval(H.timer);T.set({h:1,v:N.ver,n:++n,ph:'end'});setTimeout(()=>T.close(),400)};return H};
@@ -69,8 +69,8 @@ N.join=async(code,name,cb)=>{const J={host:false,ph:'wait',code,log:[],k:0,q:[],
   if(s.ph==='end'){cb('end');return}
   if(s.ph==='lobby'){J.ph='lobby';const L=Array.isArray(s.l)?s.l.slice(0,4).map(x=>txt(x,14)):[];const k=JSON.stringify([L,s.ids,s.opt]);if(k!==J.lk){J.lk=k;J.list=L;J.ids=Array.isArray(s.ids)?s.ids:[];J.opt=s.opt||{};cb('lobby')}return}
   if(s.ph==='play'&&s.cfg&&Array.isArray(s.cfg.ps)){if(J.ph!=='play'){const me=s.cfg.ps.findIndex(p=>p&&p.id===pid);if(me<0){cb('busy');return}J.cfg=s.cfg;J.me=me;J.ph='play';cb('start')}
-   eat(s.m);if(s.r&&s.r.p===pid)eat(s.r);const a=s.s&&s.s[pid];if(a&&a[1]===e)J.q=J.q.filter(x=>x[0]>a[0])}};
+   eat(s.m);if(s.r)eat(s.r);const a=s.s&&s.s[pid];if(a&&a[1]===e)J.q=J.q.filter(x=>x[0]>a[0])}};
  T=await open(code,false,hear);const pub=J.pub=()=>{const o={v:N.ver,id:pid,e,n:txt(name,14),t:++n,a:J.log.length};let z=0;o.q=[];for(const x of J.q){z+=JSON.stringify(x).length;if(z>2500&&o.q.length)break;o.q.push(x)}if(J.hs)o.hs=J.hs;if(J.bye)o.bye=1;T.set(o)};
  J.timer=setInterval(pub,T.rate);pub();J.send=c=>{J.q.push([++J.seq,c]);pub()};J.quiet=()=>performance.now()-J.at;J.up=()=>!T.up||T.up();J.close=()=>{J.bye=1;pub();clearInterval(J.timer);setTimeout(()=>T.close(),400)};return J};
-N.ver='0.4.1';if(inClaude())try{window.claude.use('room').catch(()=>{})}catch(e){}
+N.ver='0.4.2';if(inClaude())try{window.claude.use('room').catch(()=>{})}catch(e){}
 })();
