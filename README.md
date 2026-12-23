@@ -13,3 +13,5 @@
 `js/peerjs.min.js` е библиотеката PeerJS (лиценз MIT).
 
 Звук: `js/audio.js` пуска записите от `js/snd-fx.js` (ефекти) и `js/snd-mus.js` (музика, барабани за бой, природа). Правят се с `python3 tools/sound.py <папка с .ogg>`. Основата са записи от „RPG Audio“ и „Impact Sounds“ на Kenney (kenney.nl, CC0), останалото е направено в скрипта.
+
+Хора и коне: кадри `assets/m_*.webp` от триизмерни модели в 8 посоки, местата им са в `js/men.js`. Правят се с Blender (модул `bpy`) от `tools/men/` (bake, horse_bake, full, hero, pack; пътищата вътре са към работна папка). Моделите и движенията са от Quaternius (Universal Animation Library 1 и 2, Ultimate Modular Men/Women, Animated Animals, Medieval Weapons, Knight; quaternius.com, CC0), дрехите, сечивата и товарите са добавени в скрипта.
