@@ -1,6 +1,6 @@
 // Екрани, управление, прогрес и запис.
 (function(){
-const $=i=>document.getElementById(i),KEY='ravenhold_v1',BKEY='ravenhold_battle_v1',VERSION='0.5.0';
+const $=i=>document.getElementById(i),KEY='ravenhold_v1',BKEY='ravenhold_battle_v1',VERSION='0.6.0';
 const el={title:$('title'),camp:$('camp'),hud:$('hud'),modal:$('modal'),sheet:$('sheet')};
 let S=null,scr='',paused=false,acc=0,last=0,hudT=0,saveT=0,speed=1,cam0=null;
 // --- запис

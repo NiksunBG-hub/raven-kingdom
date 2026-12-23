@@ -151,7 +151,7 @@ R.step=S=>{
   if(P.upq&&(P.upq.l-=dt)<=0){const q=P.upq.k;P.upq=null;P.up[q]++;if(q==='armor')for(const u of S.u)if(u.p===P.i&&u.t!=='worker'){const z=(1+.15*P.up.armor)/(.85+.15*P.up.armor);u.hp*=z;u.mh*=z}ev(S,'up',{p:P.i,u:q})}}
  // сгради
  for(const b of S.b){if(b.bt>0)continue;
-  if(b.q.length){const q=b.q[0];q.l-=dt;if(q.l<=0){b.q.shift();const P=S.P[b.p],sx=b.x<R.W/2?1:-1,u=spawn(S,b.p,q.t,b.x+sx*(18+rnd(S)*20),b.y+b.r*.8+6);P.st.made++;if(q.t==='worker'){assign(S,u,autoRes(S,b.p,P.bot?botWant(S,P):0))||(u.ox=u.x,u.oy=u.y)}else{u.ox=cx(P.rally[0]+(rnd(S)-.5)*90);u.oy=cy(P.rally[1]+(rnd(S)-.5)*80);u.hm=1}ev(S,'unit',{x:u.x,y:u.y,p:b.p})}}
+  if(b.q.length){const q=b.q[0];q.l-=dt;if(q.l<=0){b.q.shift();const P=S.P[b.p],sx=b.x<R.W/2?1:-1,u=spawn(S,b.p,q.t,b.x+sx*(18+rnd(S)*20),b.y+b.r*.8+6);P.st.made++;if(q.t==='worker'){assign(S,u,autoRes(S,b.p,P.bot?botWant(S,P):0))||(u.ox=u.x,u.oy=u.y)}else{u.ox=cx(P.rally[0]+(rnd(S)-.5)*90);u.oy=cy(P.rally[1]+(rnd(S)-.5)*80);u.hm=1}ev(S,'unit',{x:u.x,y:u.y,p:b.p,t:q.t})}}
   if((b.k==='tower'||b.k==='castle')&&(b.cd-=dt)<=0){let t=null,bd=b.k==='castle'?200:225;for(const u of S.u)if(R.foe(S,u.p,b.p)){const d=hyp(u.x-b.x,u.y-b.y);if(d<bd){bd=d;t=u}}if(t){b.cd=b.k==='castle'?.9:1.05;shoot(S,b.x,b.y,b.k==='tower'?84:80,t,(b.k==='tower'?19:17)*(1+.2*(S.P[b.p].age-1)),b.p,0);ev(S,'bow',{x:b.x,y:b.y})}else b.cd=.25}}
  // хора
  const byId=new Map;for(const u of S.u){byId.set(u.id,u);u.px=u.x;u.py=u.y}for(const b of S.b)byId.set(b.id,b);const nodes=new Map;for(const n of S.n)nodes.set(n.id,n);

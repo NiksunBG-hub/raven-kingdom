@@ -11,3 +11,5 @@
 При промяна на правилата се сменят `N.ver` в `js/net.js` и `R.RULES` в `js/rts.js`, а старото поведение остава зад `S.rl`, за да се отварят старите записи.
 
 `js/peerjs.min.js` е библиотеката PeerJS (лиценз MIT).
+
+Звук: `js/audio.js` пуска записите от `js/snd-fx.js` (ефекти) и `js/snd-mus.js` (музика, барабани за бой, природа). Правят се с `python3 tools/sound.py <папка с .ogg>`. Основата са записи от „RPG Audio“ и „Impact Sounds“ на Kenney (kenney.nl, CC0), останалото е направено в скрипта.
