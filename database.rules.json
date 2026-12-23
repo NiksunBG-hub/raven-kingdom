@@ -1,0 +1,21 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rk": {
+      "$room": {
+        ".read": "$room.matches(/^[0-9]{5}$/)",
+        "h": {
+          ".write": "$room.matches(/^[0-9]{5}$/)",
+          "$k": { ".validate": "newData.isString() && newData.val().length < 6000 && $k.length < 5" }
+        },
+        "g": {
+          "$p": {
+            ".write": "$room.matches(/^[0-9]{5}$/) && $p.length < 24",
+            "$k": { ".validate": "newData.isString() && newData.val().length < 6000 && $k.length < 5" }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,5 +1,6 @@
 // Игра в мрежа. Домакинът подрежда заповедите, всички смятат една и съща игра от тях.
-// Две връзки с еднакво поведение: „стая“ на страницата в Claude и директна връзка (PeerJS) на самостоятелния сайт.
+// Три връзки с еднакво поведение: „стая“ на страницата в Claude; на сайта: през сървър (Firebase Realtime Database),
+// който работи от всяка мрежа, и резервна директна връзка (PeerJS), ако сървърът го няма.
 (function(){
 const N=window.Net={on:null};
 const pid=(()=>{const mk=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>(b%36).toString(36)).join('');try{let p=sessionStorage.getItem('rk_pid');if(!p){p=mk();sessionStorage.setItem('rk_pid',p)}return p}catch(e){return mk()}})();
@@ -11,7 +12,7 @@ async function roomT(code,host,cb){const room=await to(window.claude.use('room')
  const off=R.onPeers(({peers})=>{for(const p of peers){if(p.sameTab||!p.presence)continue;const s=p.presence.s;if(s&&typeof s==='object')cb(p.peer,s)}},()=>cb(null,null));
  return{set:s=>{R.presence({s}).catch(()=>{})},each:null,close(){try{off();R.leave()}catch(e){}},rate:100}}
 // --- връзка 2: директно между браузърите
-let lib=null;const load=()=>window.Peer?Promise.resolve():lib||(lib=new Promise((ok,no)=>{const s=document.createElement('script');s.src='js/peerjs.min.js';s.onload=ok;s.onerror=()=>{lib=null;no(new Error('nonet'))};document.head.append(s)}));
+const libs={},script=(src,has)=>has()?Promise.resolve():libs[src]||(libs[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{delete libs[src];no(new Error('nonet'))};document.head.append(s)}));const load=()=>script('js/peerjs.min.js',()=>window.Peer);
 async function peerT(code,host,cb){await load();const id='raven-kingdom-'+code,opt=window.__peerOpts||{};
  return to(new Promise((ok,no)=>{const P=host?new window.Peer(id,opt):new window.Peer(opt),conns=new Map;let up=false,closed=false,last=null,main=null;
   const api={set(s){last=s;for(const c of conns.values())if(c.open&&c.dataChannel&&c.dataChannel.bufferedAmount<2e5)c.send(s)},close(){closed=true;P.destroy()},rate:66};
@@ -20,7 +21,26 @@ async function peerT(code,host,cb){await load();const id='raven-kingdom-'+code,o
   P.on('open',()=>{if(host){if(!up){up=true;ok(api)}}else if(!main){main=P.connect(id,{reliable:true,serialization:'json'});wire(main)}});
   P.on('connection',c=>{if(host){if(conns.size<8)wire(c);else c.close()}else c.close()});P.on('disconnected',()=>{if(!closed)setTimeout(()=>{if(!closed&&!P.destroyed)P.reconnect()},2000)});
   P.on('error',e=>{if(up)return;const t=e&&e.type;P.destroy();no(new Error(t==='peer-unavailable'?'noroom':t==='unavailable-id'?'taken':'nonet'))})}),25000,'nonet')}
-const open=(c,h,cb)=>inClaude()?roomT(c,h,cb):peerT(c,h,cb);
+// --- връзка 3: през сървър. rk/<стая>/h е домакинът, rk/<стая>/g/<играч> са гостите. Пращат се само променените полета.
+const DBURL=window.__dbUrl||'https://rust-and-roads-2f20c-default-rtdb.europe-west1.firebasedatabase.app';let db=null,fbn=0;
+async function fbT(code,host,cb){await script('js/fbdb.min.js',()=>window.FBDB);const F=window.FBDB;
+ if(!db)db=F.getDatabase(F.initializeApp({databaseURL:DBURL,projectId:'raven-kingdom'},'rk'));
+ const R=p=>F.ref(db,'rk/'+code+'/'+p);let h;try{h=await to(new Promise((ok,no)=>F.onValue(R('h'),ok,no,{onlyOnce:true})),9000,'nodb')}catch(e){throw new Error('nodb')}
+ if(host&&h.exists())throw new Error('taken');if(!host&&!h.exists())throw new Error('noroom');
+ // всяко отваряне пише на свое място, за да не изтрие закъсняло прекъсване новия запис
+ const key=pid.slice(0,8)+'-'+(++fbn)+Math.random().toString(36).slice(2,6),mine=R(host?'h':'g/'+key);let sent={},last=null,at=0,closed=false,live=false;
+ const flat=s=>{const o={};for(const k in s){const v=s[k];if(v===undefined)continue;if(k==='m'){for(const q in v)o['m'+q]=JSON.stringify(v[q])}else o[k]=JSON.stringify(v)}return o};
+ const unflat=o=>{const s={};try{for(const k in o){const v=JSON.parse(o[k]);if(k.length===2&&k[0]==='m')(s.m=s.m||{})[k[1]]=v;else s[k]=v}}catch(e){return null}return s};
+ const push=(s,all)=>{const o=flat(s),d={};let big=false;for(const k in o)if(all||sent[k]!==o[k]){d[k]=o[k];if(k!=='n'&&k!=='t')big=true}for(const k in sent)if(!(k in o)){d[k]=null;big=true}const now=performance.now();if(!big&&(host?k0(s):true)&&now-at<900)return;at=now;sent=o;F.update(mine,d).then(()=>{ok1=performance.now()},()=>{sent={}});if(!wait1||ok1>wait1)wait1=now};
+ let ok1=0,wait1=0,heard=performance.now(),again=0;const seen={},k0=s=>s.ph!=='play';
+ // смяна на Wi-Fi с мобилна мрежа: старата връзка увисва, затова се отваря нова, без да чакаме
+ const dog=setInterval(()=>{const n=performance.now();if(closed||document.hidden||n-again<4500)return;const stuck=!live||(wait1>ok1&&n-wait1>4000)||(!host&&n-heard>5000);if(stuck){again=n;wait1=0;live=false;if(ok1)try{for(const st of[localStorage,sessionStorage])st.removeItem('firebase:previous_websocket_failure')}catch(e){}F.goOffline(db);F.goOnline(db)}},700);
+ const offs=[()=>clearInterval(dog)];offs.push(F.onValue(F.ref(db,'.info/connected'),x=>{live=x.val()===true;if(live&&!closed){F.onDisconnect(mine).remove();if(last)push(last,true)}}));
+ if(host)offs.push(F.onValue(R('g'),x=>{const v=x.val()||{};for(const k in v){const j=JSON.stringify(v[k]);if(seen[k]===j)continue;seen[k]=j;const s=unflat(v[k]);if(s)cb(k,s)}}));
+ else offs.push(F.onValue(R('h'),x=>{const v=x.val();heard=performance.now();if(v){const s=unflat(v);if(s)cb('h',s)}}));
+ return{set(s){last=s;if(live&&!closed)push(s,false)},close(){closed=true;for(const f of offs)f();F.remove(mine).catch(()=>{})},up:()=>live,rate:130}}
+async function open(c,h,cb){if(inClaude())return roomT(c,h,cb);let no=null;try{return await fbT(c,h,cb)}catch(e){if(e.message==='taken')throw e;no=e}
+ try{return await peerT(c,h,cb)}catch(e){throw no.message==='noroom'?no:e}}
 const txt=(s,n)=>String(s==null?'':s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/g,'').trim().slice(0,n);N.txt=txt;
 const LIM=1350;
 // парче от дневника на заповедите от ред a нататък, докъдето се побира
@@ -37,7 +57,7 @@ N.host=async(name,opt,cb)=>{let T,code;const H={host:true,ph:'lobby',opt,name,gu
  H.pub=()=>{n++;const o={h:1,v:N.ver,n,ph:H.ph};if(H.ph==='lobby'){o.l=[name,...[...H.guests.values()].map(g=>g.name)];o.ids=[pid,...H.guests.keys()];o.opt=H.opt}
   else{o.cfg=H.cfg;const L=[...H.guests.values()].filter(g=>g.on&&g.slot>=0);const fresh=L.filter(g=>H.log.length-g.ack<=40),old=L.filter(g=>H.log.length-g.ack>40).sort((a,b)=>a.ack-b.ack)[0];o.m=part(H,fresh.length?Math.min(...fresh.map(g=>g.ack)):H.log.length);if(old){o.r=part(H,old.ack);o.r.p=old.id}o.s={};for(const g of L)o.s[g.id]=[g.seq,g.e]}
   T.set(o)};
- H.timer=setInterval(()=>{const now=performance.now();for(const g of H.guests.values()){const gone=now-g.at>(H.ph==='lobby'?6000:14000);if(H.ph==='lobby'){if(gone){H.guests.delete(g.id);H.dirty=true}}else if(gone&&g.on){g.on=false;H.queue.push([g.slot,['bot']]);cb('left',g)}else if(!gone&&!g.on&&!g.bye){g.on=true;H.queue.push([g.slot,['hum']]);cb('back',g)}}if(H.dirty){H.dirty=false;cb('lobby')}H.pub()},T.rate);
+ H.timer=setInterval(()=>{const now=performance.now();for(const g of H.guests.values()){const gone=now-g.at>(H.ph==='lobby'?9000:20000);if(H.ph==='lobby'){if(gone){H.guests.delete(g.id);H.dirty=true}}else if(gone&&g.on){g.on=false;H.queue.push([g.slot,['bot']]);cb('left',g)}else if(!gone&&!g.on&&!g.bye){g.on=true;H.queue.push([g.slot,['hum']]);cb('back',g)}}if(H.dirty){H.dirty=false;cb('lobby')}H.pub()},T.rate);
  H.start=cfg=>{H.cfg=cfg;H.ph='play';for(const g of H.guests.values()){g.slot=cfg.ps.findIndex(p=>p.id===g.id);g.at=performance.now()}H.pub()};
  // вика се преди всяка стъпка k+1: връща заповедите, които влизат в сила сега
  H.take=k=>{const L=H.queue;H.queue=[];for(const[p,c]of L)H.log.push([k,p,c]);H.k=k;return L};
@@ -51,6 +71,6 @@ N.join=async(code,name,cb)=>{const J={host:false,ph:'wait',code,log:[],k:0,q:[],
   if(s.ph==='play'&&s.cfg&&Array.isArray(s.cfg.ps)){if(J.ph!=='play'){const me=s.cfg.ps.findIndex(p=>p&&p.id===pid);if(me<0){cb('busy');return}J.cfg=s.cfg;J.me=me;J.ph='play';cb('start')}
    eat(s.m);if(s.r&&s.r.p===pid)eat(s.r);const a=s.s&&s.s[pid];if(a&&a[1]===e)J.q=J.q.filter(x=>x[0]>a[0])}};
  T=await open(code,false,hear);const pub=J.pub=()=>{const o={v:N.ver,id:pid,e,n:txt(name,14),t:++n,a:J.log.length};let z=0;o.q=[];for(const x of J.q){z+=JSON.stringify(x).length;if(z>2500&&o.q.length)break;o.q.push(x)}if(J.hs)o.hs=J.hs;if(J.bye)o.bye=1;T.set(o)};
- J.timer=setInterval(pub,T.rate);pub();J.send=c=>{J.q.push([++J.seq,c]);pub()};J.quiet=()=>performance.now()-J.at;J.close=()=>{J.bye=1;pub();clearInterval(J.timer);setTimeout(()=>T.close(),400)};return J};
-N.ver='0.4.0';if(inClaude())try{window.claude.use('room').catch(()=>{})}catch(e){}
+ J.timer=setInterval(pub,T.rate);pub();J.send=c=>{J.q.push([++J.seq,c]);pub()};J.quiet=()=>performance.now()-J.at;J.up=()=>!T.up||T.up();J.close=()=>{J.bye=1;pub();clearInterval(J.timer);setTimeout(()=>T.close(),400)};return J};
+N.ver='0.4.1';if(inClaude())try{window.claude.use('room').catch(()=>{})}catch(e){}
 })();

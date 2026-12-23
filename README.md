@@ -3,7 +3,7 @@
 Уеб стратегия за телефон и компютър: HTML, CSS и JavaScript, без сървър и без стъпка за сглобяване.
 
 - `js/rts.js` правила на свободната игра и ботове (еднакви на всички устройства: без `Math.random`, `sin`, `cos`, `hypot`, `pow`)
-- `js/rapp.js` екрани и управление, `js/net.js` игра в мрежа (PeerJS), `js/view.js` рисуване
+- `js/rapp.js` екрани и управление, `js/net.js` игра в мрежа (Firebase Realtime Database, резервно PeerJS; правилата са в `database.rules.json`), `js/view.js` рисуване
 - `js/sim.js`, `js/data.js`, `js/app.js` поход, общи данни и меню
 - `tools/` скриптове, с които са подготвени рисунките
 
