@@ -111,3 +111,9 @@ img{display:block;-webkit-user-drag:none;pointer-events:none}
 .g3{grid-template-columns:repeat(3,1fr)!important}.bk2{font-size:34px;line-height:.8;color:var(--gold);margin-top:-6px}
 #acts .q{padding:0;border:0;gap:0;grid-template-columns:auto;width:21px}#hud.rts #groups button[data-g=all]{flex:1.35}#hud.rts #groups button{font-size:15.5px}
 #hud:not(.rts) #groups button[data-g=all]{flex:1.35;font-size:15px}
+
+#acts .mn{position:absolute;left:0;top:0;width:36px;height:36px}#acts .mn:before{content:"";position:absolute;left:4px;top:4px;width:23px;height:23px;border-radius:50%;background:#b23a33;box-shadow:0 0 0 1.5px #ffd9d0}#acts .mn:after{content:"";position:absolute;left:9px;top:14px;width:13px;height:3px;border-radius:2px;background:#fff}
+#groups kbd{display:none}.pickd{background:#10182bf2;color:#ffe9ae;box-shadow:inset 0 0 0 1.5px #ffe9ae88}.pickd b{font-size:22px;line-height:.8;margin-left:6px}
+@media(min-width:760px) and (pointer:fine){#hud.rts #groups button{position:relative}#hud.rts #groups kbd{display:block;position:absolute;left:5px;top:3px;font:800 12px/1 'Alegreya Sans',sans-serif;color:#ffe09a}}
+.pickd{animation:none}
+#acts .off{filter:none}#acts .off .pic,#acts .off .c{filter:grayscale(.85) brightness(.75)}

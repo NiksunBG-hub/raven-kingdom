@@ -3,7 +3,8 @@
 // няма Math.random, няма синуси/hypot/pow (браузърите ги закръглят различно), само + - * / и sqrt.
 (function(G){
 const D=G.D||require('./data.js');
-const R={W:2400,H:1600,C:40,V:1,RULES:1}; // RULES се вдига при всяка промяна на правилата: запазените игри с приятели се преиграват от заповедите
+const R={W:2400,H:1600,C:40,V:1,RULES:2}; // RULES се вдига при всяка промяна на правилата. Запазените игри с приятели се преиграват от заповедите,
+// затова старото поведение остава зад S.rl (1 = до v0.4.2, 2 = по-бързи и послушни хора от v0.5.0)
 const GW=R.W/R.C,GH=R.H/R.C;
 const hyp=(x,y)=>Math.sqrt(x*x+y*y),abs=Math.abs,min=Math.min,max=Math.max;
 const rnd=S=>{let t=S.rs=(S.rs+0x6D2B79F5)|0;t=Math.imul(t^t>>>15,1|t);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -14,9 +15,9 @@ for(const k of['sword','archer','knight'])R.U[k]=Object.assign({},base[k]);
 R.U.sword.c={food:50,gold:10};R.U.archer.c={food:25,wood:40};R.U.knight.c={food:75,gold:50};R.U.sword.tt=6;R.U.archer.tt=6.5;R.U.knight.tt=10;
 R.B={
  house:{n:['Къщи','Houses'],d:['+8 места за хора','+8 population'],c:{wood:60},hp:420,bt:9,r:40,age:1},
- sawmill:{n:['Дъскорезница','Sawmill'],d:['Строй до гора: дървото се носи тук','Build by a forest: wood is dropped here'],c:{wood:60},hp:420,bt:9,r:42,age:1,drop:['wood']},
+ sawmill:{n:['Дъскорезница','Sawmill'],d:['Тук работниците оставят дървото. Строй я до гората','Workers drop off wood here. Build it next to a forest'],c:{wood:60},hp:420,bt:9,r:42,age:1,drop:['wood']},
  mill:{n:['Мелница','Mill'],d:['Нива за 6 работници, храната не свършва','Fields for 6 workers, endless food'],c:{wood:80},hp:420,bt:10,r:42,age:1,drop:['food'],slots:6},
- mine:{n:['Мина','Mine'],d:['Строй до злато или камък','Build by gold or stone'],c:{wood:70},hp:460,bt:10,r:42,age:1,drop:['stone','gold']},
+ mine:{n:['Мина','Mine'],d:['Тук работниците оставят златото и камъка. Строй я до залежите','Workers drop off gold and stone here. Build it next to the deposits'],c:{wood:70},hp:460,bt:10,r:42,age:1,drop:['stone','gold']},
  barracks:{n:['Казарма','Barracks'],d:['Обучава войници','Trains soldiers'],c:{wood:120,stone:30},hp:900,bt:15,r:46,age:1},
  smith:{n:['Ковачница','Smithy'],d:['По-силни оръжия, брони и сечива','Better weapons, armour and tools'],c:{wood:110,stone:60},hp:560,bt:14,r:44,age:2},
  tower:{n:['Кула','Tower'],d:['Стреля по врагове наблизо','Shoots nearby enemies'],c:{wood:40,stone:100},hp:950,bt:16,r:28,age:2},
@@ -32,8 +33,8 @@ R.foe=(S,a,b)=>S.P[a].team!==S.P[b].team;
 
 // --- начало. players: [{name,team,bot:0..3}] (0 = човек)
 const START=[[360,330],[2040,1270],[2040,330],[360,1270]];
-R.create=(seed,players)=>{
- const S={v:R.V,rs:seed|0,seed:seed|0,k:0,t:0,nid:1,over:0,win:-1,P:[],u:[],b:[],n:[],pr:[],ev:[]};
+R.create=(seed,players,rl=R.RULES)=>{
+ const S={v:R.V,rl,rs:seed|0,seed:seed|0,k:0,t:0,nid:1,over:0,win:-1,P:[],u:[],b:[],n:[],pr:[],ev:[]};
  // отборите стоят един до друг
  const ord=players.map((p,i)=>i),two=players.length===2;let spots=two?[0,1]:[0,3,2,1];
  if(!two)ord.sort((a,b)=>players[a].team-players[b].team||a-b);
@@ -114,8 +115,8 @@ R.cmd=(S,p,c)=>{const P=S.P[p];if(!P||!Array.isArray(c))return 0;const op=c[0];
  if(op==='bot'){P.bot=2;P.hum=0;return 1}if(op==='hum'){P.bot=0;P.hum=1;return 1}
  if(P.out||S.over)return 0;
  if(op==='q'){for(const b of S.b)if(b.p===p&&b.k==='castle')b.hp=0;return 1}
- if(op==='m'){if(!num(c[2])||!num(c[3]))return 0;return move(S,ids(S,p,c[1]),cx(c[2]),cy(c[3]),0,c[4]?1:0)}
- if(op==='a'){const L=ids(S,p,c[1]);const e=S.u.find(u=>u.id===c[2])||S.b.find(b=>b.id===c[2]);if(e&&R.foe(S,p,e.p))return move(S,L,e.x,e.y,e.id,0);
+ if(op==='m'){if(!num(c[2])||!num(c[3]))return 0;return move(S,ids(S,p,c[1]),cx(c[2]),cy(c[3]),0,c[4]?1:0,S.rl>1&&!P.bot)}
+ if(op==='a'){const L=ids(S,p,c[1]);const e=S.u.find(u=>u.id===c[2])||S.b.find(b=>b.id===c[2]);if(e&&R.foe(S,p,e.p))return move(S,L,e.x,e.y,e.id,0,S.rl>1&&!P.bot);
   const W=L.filter(u=>u.t==='worker');if(e&&e.p===p&&!e.t){if(e.bt>0||(e.hp<e.mh-1&&e.k!=='mill')){for(const u of W){u.pj=resOf(S,u)||u.pj;u.j={b:e.id};u.st=0;u.fm=0;u.tg=0}return W.length}if(e.k==='mill')for(const u of W){const m=millFree(S,p,e.x,e.y);if(m){u.j={f:m[0].id,i:m[1]};u.st=0;u.fm=0;u.tg=0}}return W.length}
   const n=S.n.find(n=>n.id===c[2]);if(n){for(const u of W){const m=W.length>2&&n.k==='tree'?bestNode(S,p,'wood',n.x,n.y):n;assign(S,u,R.NODE[n.k].res,m||n)}return W.length}return 0}
  if(op==='b'){const k=c[1],x=c[2],y=c[3],B=Object.prototype.hasOwnProperty.call(R.B,k)?R.B[k]:0;if(!B||!num(x)||!num(y)||B.age>P.age||!R.can(P,B.c)||!R.canPlace(S,p,k,x,y))return 0;let W=ids(S,p,c[4]).filter(u=>u.t==='worker');
@@ -123,16 +124,17 @@ R.cmd=(S,p,c)=>{const P=S.P[p];if(!P||!Array.isArray(c))return 0;const op=c[0];
   if(!W.length)W=S.u.filter(u=>u.p===p&&u.t==='worker').slice(0,1);if(!W.length)return 0;
   pay(P,B.c);const b=addB(S,p,k,x,y);for(const u of W){u.pj=resOf(S,u)||u.pj||'';u.j={b:b.id};u.st=0;u.fm=0;u.tg=0}ev(S,'build',{x,y,p});return 1}
  if(op==='t'){const t=c[1];if(!Object.prototype.hasOwnProperty.call(R.U,t)||R.why(S,p,t))return 0;const b=prod(S,p,t)[0],U=R.U[t];pay(P,U.c);b.q.push({t,l:U.tt,T:U.tt});return 1}
- if(op==='c'){const b=S.b.find(b=>b.id===c[1]&&b.p===p);if(!b||!b.q.length)return 0;const q=b.q.pop();back(P,R.U[q.t].c,1);return 1}
+ if(op==='c'){const b=S.b.find(b=>b.id===c[1]&&b.p===p);if(!b||!b.q.length)return 0;let i=b.q.length-1;if(typeof c[2]==='string'){while(i>=0&&b.q[i].t!==c[2])i--;if(i<0)return 0}const q=b.q.splice(i,1)[0];back(P,R.U[q.t].c,1);return 1}
  if(op==='g'){const A=R.AGE[P.age+1];if(P.aging>0||!A||!R.can(P,A.c))return 0;pay(P,A.c);P.aging=P.agT=A.t;return 1}
  if(op==='u'){const k=c[1];if(!Object.prototype.hasOwnProperty.call(R.UP,k)||P.upq||P.up[k]>=3||P.up[k]>=P.age||!S.b.some(b=>b.p===p&&b.k==='smith'&&b.bt<=0))return 0;const q=R.upCost(P,k);if(!R.can(P,q))return 0;pay(P,q);P.upq={k,l:20,T:20};return 1}
  if(op==='r'){if(!num(c[1])||!num(c[2]))return 0;P.rally=[cx(c[1]),cy(c[2])];return 1}
  if(op==='w'){const r=c[1];if(!R.RES.includes(r))return 0;if(r==='food'&&!foodOk(S,p))return 0;const cn=R.count(S,p);let L=S.u.filter(u=>u.p===p&&u.t==='worker'&&!u.j);if(!L.length){let q='',m=0;for(const k of R.RES)if(k!==r&&cn[k]>m){m=cn[k];q=k}if(!q)return 0;L=S.u.filter(u=>u.p===p&&u.t==='worker'&&!(u.j&&u.j.b)&&resOf(S,u)===q).sort((a,b)=>a.c-b.c||a.id-b.id)}return L.length?assign(S,L[0],r):0}
  if(op==='x'){const i=S.b.findIndex(b=>b.id===c[1]&&b.p===p);if(i<0)return 0;const b=S.b[i];if(b.k==='castle'&&S.b.filter(q=>q.p===p&&q.k==='castle'&&q.bt<=0).length<2&&b.bt<=0)return 0;back(P,R.B[b.k].c,b.bt>0?.8:.4);for(const q of b.q)back(P,R.U[q.t].c,1);S.b.splice(i,1);S.gv++;ev(S,'sell',{x:b.x,y:b.y});return 1}
  return 0};
-function move(S,L,x,y,tg,force){if(!L.length)return 0;let mx=0,my=0;for(const u of L){mx+=u.x;my+=u.y}mx/=L.length;my/=L.length;let dx=x-mx,dy=y-my;const l=hyp(dx,dy)||1;dx/=l;dy/=l;
+// now: заповед от човек. Хората я изпълняват веднага, дори да се бият, и секунда и половина не се отплесват по врагове.
+function move(S,L,x,y,tg,force,now){if(!L.length)return 0;let mx=0,my=0;for(const u of L){mx+=u.x;my+=u.y}mx/=L.length;my/=L.length;let dx=x-mx,dy=y-my;const l=hyp(dx,dy)||1;dx/=l;dy/=l;
  const rk={sword:0,knight:1,archer:2,worker:3};L.sort((p,q)=>rk[p.t]-rk[q.t]||p.id-q.id);const w=max(3,Math.ceil(Math.sqrt(L.length*2)));let gs=1e9;for(const u of L)gs=min(gs,R.U[u.t].spd);
- L.forEach((u,i)=>{const r=(i/w)|0,n=min(w,L.length-r*w),c=i%w-(n-1)/2;u.ox=cx(x-dx*r*36-dy*c*32+(L.length>1?(u.id*7%9)-4:0));u.oy=cy(y-dy*r*30+dx*c*29+(L.length>1?(u.id*5%9)-4:0));const old=u.lk?0:u.tg;u.tg=tg||(force?0:old);u.lk=tg?1:0;u.fm=force?1:0;u.gs=force||L.length<2?0:gs;u.ar=0;u.hm=0;u.pk=-1;if(force||u.t==='worker')u.wu=0;if(u.t==='worker'){u.j=null;u.pj='';u.go=1}});return L.length}
+ L.forEach((u,i)=>{const r=(i/w)|0,n=min(w,L.length-r*w),c=i%w-(n-1)/2;u.ox=cx(x-dx*r*36-dy*c*32+(L.length>1?(u.id*7%9)-4:0));u.oy=cy(y-dy*r*30+dx*c*29+(L.length>1?(u.id*5%9)-4:0));const old=u.lk?0:u.tg;u.tg=tg||(force||now?0:old);if(now){u.wu=0;u.nv=tg?0:S.k+45}u.lk=tg?1:0;u.fm=force?1:0;u.gs=force||L.length<2?0:gs;u.ar=0;u.hm=0;u.pk=-1;if(force||u.t==='worker')u.wu=0;if(u.t==='worker'){u.j=null;u.pj='';u.go=1}});return L.length}
 
 // --- бой
 function shoot(S,x,y,z,t,d,p,o){const D0=hyp(t.x-x,t.y-y),T=max(.22,D0/285),sc=t.t?3+D0*.035:8;const a=(rnd(S)+rnd(S)-1)*sc,b=(rnd(S)+rnd(S)-1)*sc*.7;
@@ -155,15 +157,15 @@ R.step=S=>{
  const byId=new Map;for(const u of S.u){byId.set(u.id,u);u.px=u.x;u.py=u.y}for(const b of S.b)byId.set(b.id,b);const nodes=new Map;for(const n of S.n)nodes.set(n.id,n);
  const crowd=new Map;for(const u of S.u)if(u.tg&&u.t!=='archer')crowd.set(u.tg,(crowd.get(u.tg)||0)+1);
  for(const i of used)buckets[i].length=0;used=[];for(const u of S.u){const i=bk(u.x,u.y);if(!buckets[i].length)used.push(i);buckets[i].push(u)}
- const N=S.u.length;
+ const N=S.u.length,sm=S.rl>1?1.38:1,acc=S.rl>1?2:1;
  for(let i=0;i<N;i++){const u=S.u[i],U=R.U[u.t],mel=u.t!=='archer',wk=u.t==='worker';u.cd-=dt;
   let tg=byId.get(u.tg);if(tg&&(tg.hp<=0||!R.foe(S,tg.p,u.p))){tg=null;u.tg=0;u.lk=0;u.pk=-1}if(!tg&&u.tg){u.tg=0;u.lk=0}
   const rng=U.rng;
-  if(!wk&&!u.fm&&!u.lk&&!(u.wu>0)&&((k+u.id)%9===0||(!tg&&(k+u.id)%4===0))){
+  if(!wk&&!u.fm&&!u.lk&&!(u.wu>0)&&!(u.nv>k)&&((k+u.id)%9===0||(!tg&&(k+u.id)%4===0))){
    let bd=u.t==='archer'?rng+30:u.t==='knight'?190:150,best=null;for(let j=0;j<N;j++){const e=S.u[j];if(e.hp<=0)continue;const ex=e.x-u.x,ey=e.y-u.y;if(ex>310||ex<-310||ey>310||ey<-310||!R.foe(S,e.p,u.p))continue;let d=hyp(ex,ey);if(d>bd*1.6)continue;if(U.beat===e.t)d*=.8;if(e.t==='worker')d*=1.25;if(mel)d+=max(0,(crowd.get(e.id)||0)-(e.id===u.tg?1:0)-1)*16;if(e.id===u.tg)d*=.7;if(d<bd){bd=d;best=e}}
    if(!best){let bb=130;for(const b of S.b)if(R.foe(S,b.p,u.p)){const d=hyp(b.x-u.x,b.y-u.y)-b.r-(mel?0:rng-40);if(d<bb){bb=d;best=b}}}
    tg=best;u.tg=best?best.id:0}
-  let gx=u.ox,gy=u.oy,go=false,face=0,v=U.spd,work=0;
+  let gx=u.ox,gy=u.oy,go=false,face=0,v=U.spd*sm,work=0;
   if(wk&&!u.tg&&u.j){const j=u.j,P=S.P[u.p];
    if(j.n){let n=nodes.get(j.n);
     if(u.ck&&u.ck!==j.r&&u.c>0){u.c=0;u.ck=''}
@@ -178,8 +180,8 @@ R.step=S=>{
   }else if(tg&&!u.fm){const rr=(tg.r||9)+rng,d=hyp(tg.x-u.x,tg.y-u.y);face=tg.x>=u.x?1:-1;
    if(d<=rr+3){if(u.cd<=0&&!(u.wu>0)){u.cd=U.rate*(.92+rnd(S)*.16);u.wu=u.t==='archer'?.42:u.t==='knight'?.2:.26;u.wt=tg.id;u.as=S.t}
     else if(!mel&&tg.t&&d<46&&!(u.wu>0)&&u.cd>.35){gx=u.x-(tg.x-u.x);gy=u.y-(tg.y-u.y);go=true;v*=.6}}
-   else if(!(u.wu>0)){const q=nav(S,u,tg.x,tg.y);gx=q[0];gy=q[1];go=true;if(u.lk&&u.gs&&d>260)v=min(v,u.gs)}
-  }else{const l=hyp(gx-u.x,gy-u.y);if(l>(u.ar?(wk?14:20):6)){go=true;u.ar=0;if(u.gs&&!u.fm)v=min(v,u.gs);if(l>50){const q=nav(S,u,gx,gy);gx=q[0];gy=q[1]}}else{u.ar=1;u.fm=0;u.go=0}}
+   else if(!(u.wu>0)){const q=nav(S,u,tg.x,tg.y);gx=q[0];gy=q[1];go=true;if(u.lk&&u.gs&&d>260)v=min(v,u.gs*sm)}
+  }else{const l=hyp(gx-u.x,gy-u.y);if(l>(u.ar?(wk?14:20):6)){go=true;u.ar=0;if(u.gs&&!u.fm)v=min(v,u.gs*sm);if(l>50){const q=nav(S,u,gx,gy);gx=q[0];gy=q[1]}}else{u.ar=1;u.fm=0;u.go=0}}
   u.wk=work;
   if(u.wu>0&&(u.wu-=dt)<=0){u.wu=0;const t=byId.get(u.wt);if(t&&t.hp>0){const d=hyp(t.x-u.x,t.y-u.y),nx=(t.x-u.x)/(d||1),ny=(t.y-u.y)/(d||1);let dm=dmgU(S,u,t)*(.86+rnd(S)*.28);
     if(!mel)shoot(S,u.x+nx*10,u.y,34,t,dm*1.12,u.p,u.id);
@@ -194,8 +196,8 @@ R.step=S=>{
   // заобикаля другите; работниците си минават почти свободно
   let sx=0,sy=0;const X0=(u.x/48)|0,Y0=(u.y/48)|0;for(let Y=max(0,Y0-1);Y<=min(BH-1,Y0+1);Y++)for(let X=max(0,X0-1);X<=min(BW-1,X0+1);X++){const L=buckets[Y*BW+X];for(let q=0;q<L.length;q++){const e=L[q];if(e===u||(wk&&e.p===u.p))continue;const ex=u.x-e.x,ey=(u.y-e.y)*1.3;if(ex>44||ex<-44||ey>44||ey<-44||(e.t==='worker'&&e.p===u.p))continue;const d=hyp(ex,ey)||.5,RR=(u.t==='knight'?24:17)+(e.t==='knight'?19:12);if(d<RR){const w=(RR-d)/RR;sx+=ex/d*w;sy+=ey/d*w;if(go&&e.p===u.p&&(dx*-ex+dy*-ey)/d>.6){const c=(u.id&1)?1:-1;sx+=-dy*c*w*.9;sy+=dx*c*w*.9}}}}
   const still=!go&&!(hyp(sx,sy)>.45);let wx=go?dx*v+sx*v*.75:still?0:sx*18,wy=go?(dy*v+sy*v*.75)*.92:still?0:sy*18;const wl=hyp(wx,wy);if(wl>v){wx*=v/wl;wy*=v/wl}
-  const ax=wx-u.vx,ay=wy-u.vy,al=hyp(ax,ay),am=(u.t==='knight'?125:230)*dt,q=al>am?am/al:1;u.vx+=ax*q;u.vy+=ay*q;u.x+=u.vx*dt;u.y+=u.vy*dt;
-  const sp=hyp(u.vx,u.vy);u.mv=go&&sp>7?1:0;u.ch=u.t==='knight'?max(0,min(1,u.ch+(sp>58?dt*1.5:-dt*.8))):0;
+  const ax=wx-u.vx,ay=wy-u.vy,al=hyp(ax,ay),am=(u.t==='knight'?125:230)*acc*dt,q=al>am?am/al:1;u.vx+=ax*q;u.vy+=ay*q;u.x+=u.vx*dt;u.y+=u.vy*dt;
+  const sp=hyp(u.vx,u.vy);u.mv=go&&sp>7?1:0;u.ch=u.t==='knight'?max(0,min(1,u.ch+(sp>58*sm?dt*1.5:-dt*.8))):0;
   if(face&&(u.wu>0||sp<14||u.vx*face>0))u.f=face;else if(abs(u.vx)>9)u.f=u.vx>0?1:-1}
  for(const b of S.b){b.wk=b.wn?b.wn-1:0;b.wn=0}
  // телата не се застъпват, дърветата и сградите не се пресичат
