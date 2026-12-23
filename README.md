@@ -1,0 +1,13 @@
+# Гарвановото кралство (The Raven Kingdom)
+
+Уеб стратегия за телефон и компютър: HTML, CSS и JavaScript, без сървър и без стъпка за сглобяване.
+
+- `js/rts.js` правила на свободната игра и ботове (еднакви на всички устройства: без `Math.random`, `sin`, `cos`, `hypot`, `pow`)
+- `js/rapp.js` екрани и управление, `js/net.js` игра в мрежа (PeerJS), `js/view.js` рисуване
+- `js/sim.js`, `js/data.js`, `js/app.js` поход, общи данни и меню
+- `tools/` скриптове, с които са подготвени рисунките
+
+Записи в браузъра: `ravenhold_v1`, `ravenhold_battle_v1`, `ravenhold_rts_v1`. Не се преименуват.
+При промяна на правилата се сменя `N.ver` в `js/net.js`.
+
+`js/peerjs.min.js` е библиотеката PeerJS (лиценз MIT).
