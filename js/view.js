@@ -232,6 +232,8 @@ V.drawR=(S,dt)=>{tm+=dt;V.t=tm;V.dt=dt;shotStep(dt);if(VS.size>260)for(const[k,v
  for(const d of DEC){const f=corpse(d,dt);if(on(d.x,d.y,60))f()}DEC=DEC.filter(d=>d.l>0);
  for(const q of ST){q.l-=dt;if(!on(q.x,q.y,20))continue;cx.save();cx.globalAlpha=Math.min(1,q.l);cx.translate(q.x,q.y);cx.rotate(Math.cos(q.a)>0?.95:2.2);arrow();cx.restore()}ST=ST.filter(q=>q.l>0);
  const pr=S.P[V.me].rally;if(pr&&V.rallyT>0){V.rallyT-=dt;pennant(pr[0],pr[1],V.me)}
+ // накъде тръгват новите селяни
+ if(V.wrT>0)V.wrT-=dt;for(const b of S.b){if(b.p!==V.me||b.k!=='castle'||!b.wr||b.wr.r||!(V.open===b.id||V.aim===b.id||V.wrT>0))continue;const w=b.wr,x0=b.x,y0=b.y+b.r*.8;cx.lineWidth=3;cx.strokeStyle='rgba(255,226,140,.8)';cx.setLineDash([9,9]);cx.lineDashOffset=calm?0:-tm*30;cx.beginPath();cx.moveTo(x0,y0);cx.lineTo(w.x,w.y);cx.stroke();cx.setLineDash([]);ring(w.x,w.y,50,'#ffe9ae',2.4);pennant(w.x,w.y,V.me)}
  // накъде вървят избраните
  if(V.ids.size){cx.lineWidth=2;cx.setLineDash([5,8]);cx.lineDashOffset=calm?0:-tm*26;for(const u of S.u){if(!V.ids.has(u.id)||u.wk||(u.j&&!u.tg))continue;const t=u.tg?S.u.find(q=>q.id===u.tg)||S.b.find(q=>q.id===u.tg):null,x=t?t.x:u.ox,y=t?t.y:u.oy;if(Math.hypot(x-u.x,y-u.y)<46)continue;cx.strokeStyle=t?'rgba(255,110,90,.55)':'rgba(255,236,180,.5)';cx.beginPath();cx.moveTo(u.x,u.y);cx.lineTo(x,y);cx.stroke();cx.fillStyle=cx.strokeStyle;cx.beginPath();cx.ellipse(x,y,5,3,0,0,7);cx.fill()}cx.setLineDash([])}
  const L=[];for(const n of S.n){if(!on(n.x,n.y,70)||!(V.nofog||seen[(n.y/FC|0)*FW+(n.x/FC|0)]))continue;L.push([n.y+(n.k==='wheat'?-30:n.k==='tree'?0:14),1,n])}

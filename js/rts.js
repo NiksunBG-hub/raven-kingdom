@@ -127,6 +127,11 @@ function bestNode(S,p,r,x,y,lim){const D0=drops(S,p,r),cr={};for(const u of S.u)
   for(const e of S.b)if(e.k==='castle'&&R.foe(S,p,e.p)&&hyp(e.x-n.x,e.y-n.y)<480)d+=1500;if(d<bd){bd=d;best=n}}return best}
 function assign(S,u,r,nd){u.tg=0;u.lk=0;u.fm=0;u.wu=0;u.st=0;u.pj='';if(r==='food'&&!nd){const w=bestNode(S,u.p,'food',u.x,u.y,420);if(!w){const m=millFree(S,u.p,u.x,u.y);if(m){u.j={f:m[0].id,i:m[1]};return 1}u.j=null;return 0}nd=w}
  nd=nd||bestNode(S,u.p,r,u.x,u.y);if(!nd){u.j=null;return 0}u.j={n:nd.id,r};return 1}
+// новият селянин тръгва накъдето е посочено; ако там вече няма работа, връща 0 и си избира сам
+function sendNew(S,u,w){if(w.r)return(w.r!=='food'||foodOk(S,u.p))&&assign(S,u,w.r);
+ if(w.n){const cr={};for(const q of S.u)if(q.p===u.p&&q.j&&q.j.n)cr[q.j.n]=(cr[q.j.n]||0)+1;let t=null,bd=300;for(const n of S.n)if(n.k===w.k){const d=hyp(n.x-w.x,n.y-w.y)+(cr[n.id]||0)*(n.k==='tree'?45:0);if(d<bd){bd=d;t=n}}return t?assign(S,u,R.NODE[t.k].res,t):0}
+ if(w.b){const b=S.b.find(b=>b.id===w.b);if(!b)return 0;if(b.bt>0){u.j={b:b.id};u.st=0;return 1}const m=b.k==='mill'&&millFree(S,u.p,b.x,b.y);if(m){u.j={f:m[0].id,i:m[1]};u.st=0;return 1}return 0}
+ u.j=null;u.ox=cx(w.x+(rnd(S)-.5)*70);u.oy=cy(w.y+(rnd(S)-.5)*50);return 1}
 const WANT={food:.42,wood:.34,gold:.15,stone:.09};
 function autoRes(S,p,W){const c=R.count(S,p),n=c.food+c.wood+c.gold+c.stone+1;let b='wood',bd=-9;W=W||WANT;for(const r of R.RES){const d=(W[r]||0)-c[r]/n;if(d>bd&&(r!=='food'||foodOk(S,p))){bd=d;b=r}}return b}
 const foodOk=(S,p)=>{use(S);const P=S.P[p];return!!bestNode(S,p,'food',P.home[0],P.home[1],420)||!!millFree(S,p,0,0)};R.foodOk=foodOk;
@@ -155,6 +160,10 @@ R.cmd=(S,p,c)=>{const P=S.P[p];if(!P||!Array.isArray(c))return 0;use(S);const op
  if(op==='c'){const b=S.b.find(b=>b.id===c[1]&&b.p===p);if(!b||!b.q.length)return 0;let i=b.q.length-1;if(typeof c[2]==='string'){while(i>=0&&b.q[i].t!==c[2])i--;if(i<0)return 0}const q=b.q.splice(i,1)[0];back(P,R.U[q.t].c,1);return 1}
  if(op==='g'){const A=R.next(S,p);if(P.aging>0||!A||!R.can(P,A.c))return 0;pay(P,A.c);P.aging=P.agT=A.t;return 1}
  if(op==='u'){const k=c[1];if(!Object.prototype.hasOwnProperty.call(R.UP,k)||P.upq||P.up[k]>=R.maxUp(S)||P.up[k]>=P.age||!S.b.some(b=>b.p===p&&b.k==='smith'&&b.bt<=0))return 0;const q=R.upCost(P,k);if(!R.can(P,q))return 0;pay(P,q);P.upq={k,l:20,T:20};return 1}
+ // къде отиват новите селяни от този замък: '' сами, ресурс, '#' нещо на картата, '@' място
+ if(op==='v'){const b=S.b.find(b=>b.id===c[1]&&b.p===p&&b.k==='castle');if(!b)return 0;const t=c[2];if(t===''){b.wr=null;return 1}if(R.RES.includes(t)){b.wr={r:t};return 1}
+  if(t==='#'){const n=S.n.find(n=>n.id===c[3]);if(n){b.wr={n:n.id,k:n.k,x:n.x,y:n.y};return 1}const q=S.b.find(q=>q.id===c[3]&&q.p===p);if(q&&(q.k==='mill'||q.bt>0)){b.wr={b:q.id,x:q.x,y:q.y};return 1}return 0}
+  if(t==='@'&&num(c[3])&&num(c[4])){b.wr={x:cx(c[3]),y:cy(c[4])};return 1}return 0}
  if(op==='r'){if(!num(c[1])||!num(c[2]))return 0;P.rally=[cx(c[1]),cy(c[2])];return 1}
  if(op==='w'){const r=c[1];if(!R.RES.includes(r))return 0;if(r==='food'&&!foodOk(S,p))return 0;const cn=R.count(S,p);let L=S.u.filter(u=>u.p===p&&u.t==='worker'&&!u.j);if(!L.length){let q='',m=0;for(const k of R.RES)if(k!==r&&cn[k]>m){m=cn[k];q=k}if(!q)return 0;L=S.u.filter(u=>u.p===p&&u.t==='worker'&&!(u.j&&u.j.b)&&resOf(S,u)===q).sort((a,b)=>a.c-b.c||a.id-b.id)}return L.length?assign(S,L[0],r):0}
  if(op==='x'){const i=S.b.findIndex(b=>b.id===c[1]&&b.p===p);if(i<0)return 0;const b=S.b[i];if(b.k==='castle'&&S.b.filter(q=>q.p===p&&q.k==='castle'&&q.bt<=0).length<2&&b.bt<=0)return 0;back(P,R.B[b.k].c,b.bt>0?.8:.4);for(const q of b.q)back(P,R.U[q.t].c,1);S.b.splice(i,1);S.gv++;ev(S,'sell',{x:b.x,y:b.y});return 1}
@@ -182,7 +191,7 @@ R.step=S=>{
  // сгради
  for(const b of S.b){if(b.bt>0)continue;
   if(S.rl>2){const P=S.P[b.p];if(b.k==='market')P.res.gold=min(9999,P.res.gold+.55*dt);else if(b.k==='monastery'&&(k+b.id)%15===0)for(const u of S.u)if(u.hp<u.mh&&!R.foe(S,u.p,b.p)&&!R.U[u.t].sg&&hyp(u.x-b.x,u.y-b.y)<180)u.hp=min(u.mh,u.hp+1.6)}
-  if(b.q.length){const q=b.q[0];q.l-=S.rl>2?dt*(1+.08*(S.P[b.p].age-1)):dt;if(q.l<=0){b.q.shift();const P=S.P[b.p],sx=b.x<R.W/2?1:-1,u=spawn(S,b.p,q.t,b.x+sx*(18+rnd(S)*20),b.y+b.r*.8+6);P.st.made++;if(q.t==='worker'){assign(S,u,autoRes(S,b.p,P.bot?botWant(S,P):0))||(u.ox=u.x,u.oy=u.y)}else{u.ox=cx(P.rally[0]+(rnd(S)-.5)*90);u.oy=cy(P.rally[1]+(rnd(S)-.5)*80);u.hm=1}ev(S,'unit',{x:u.x,y:u.y,p:b.p,t:q.t})}}
+  if(b.q.length){const q=b.q[0];q.l-=S.rl>2?dt*(1+.08*(S.P[b.p].age-1)):dt;if(q.l<=0){b.q.shift();const P=S.P[b.p],sx=b.x<R.W/2?1:-1,u=spawn(S,b.p,q.t,b.x+sx*(18+rnd(S)*20),b.y+b.r*.8+6);P.st.made++;if(q.t==='worker'&&b.wr&&sendNew(S,u,b.wr));else if(q.t==='worker'){assign(S,u,autoRes(S,b.p,P.bot?botWant(S,P):0))||(u.ox=u.x,u.oy=u.y)}else{u.ox=cx(P.rally[0]+(rnd(S)-.5)*90);u.oy=cy(P.rally[1]+(rnd(S)-.5)*80);u.hm=1}ev(S,'unit',{x:u.x,y:u.y,p:b.p,t:q.t})}}
   if((b.k==='tower'||b.k==='castle'||b.k==='bastion')&&(b.cd-=dt)<=0){let t=null,bd=b.k==='castle'?200:b.k==='bastion'?280:225;for(const u of S.u)if(R.foe(S,u.p,b.p)){const d=hyp(u.x-b.x,u.y-b.y);if(d<bd){bd=d;t=u}}if(t){b.cd=b.k==='castle'?.9:1.05;const ag=S.P[b.p].age,n=b.k==='bastion'?2:b.k==='castle'&&S.rl>2?(ag>3?3:ag>1?2:1):1;for(let i=0;i<n;i++)shoot(S,b.x+(i?(i&1?22:-22):0),b.y,b.k==='bastion'?118:b.k==='tower'?84:80,t,(b.k==='bastion'?22:b.k==='tower'?19:17)*(1+.2*(ag-1))*(b.k==='castle'&&S.rl>2?1.15:1),b.p,0);ev(S,'bow',{x:b.x,y:b.y})}else b.cd=.25}}
  // хора
  const byId=new Map;for(const u of S.u){byId.set(u.id,u);u.px=u.x;u.py=u.y}for(const b of S.b)byId.set(b.id,b);const nodes=new Map;for(const n of S.n)nodes.set(n.id,n);
