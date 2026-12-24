@@ -12,12 +12,17 @@ def paint(im,k):
   r=np.random.default_rng(3);n=cv2.GaussianBlur(r.normal(0,1,g.shape[:2]).astype(np.float32),(0,0),1.1)[...,None];c*=1+n*.11
   return Image.fromarray(np.concatenate([np.clip(c,0,1)*255,a[...,3:]],2).round().astype(np.uint8))
 O='/root/w/b/out/';D=sys.argv[1]+'/';M={}
-for k in 'wsakh':
+for k in 'wsakhpmgjrc':
   paint(Image.open(O+k+'.png'),k).save(D+'assets/m_%s.webp'%k,quality=82,alpha_quality=85,method=6);j=json.load(open(O+k+'.json'));M[k]=j
+M['B']={}
+for k in ('stable','market','monastery','siege','bastion','raven'):
+  im=Image.open('/root/w/b/bld/%s.png'%k);a=np.array(im);a[a[...,3]<10]=0;im=Image.fromarray(a);bb=im.getbbox();R=json.load(open('/root/w/b/bld/%s.json'%k));im=im.crop(bb);W,H=im.size
+  M['B'][k]={'f':[[round((r[0]-bb[0]+3)/W*10,2),round(max(0,(r[1]-bb[1]-3)/H*10),2),round(min(10,(r[2]-bb[0]+3)/W*10),2),round((r[3]-bb[1]+3)/H*10,2)] for r in R]}
+  n=560 if k in('bastion','raven') else 400;im=paint(im.resize((round(W*n/H),n),Image.LANCZOS),k);im.save(D+'assets/%s.webp'%k,quality=86,method=6);print(k,im.size,M['B'][k])
 open(D+'js/men.js','w').write('// Къде е всеки кадър в листовете assets/m_*.webp: x,y,ширина,височина,отместване. Прави се от tools/men/.\nwindow.MEN='+json.dumps(M,separators=(',',':'))+';\n')
 HUE=[None,(1.3,.3,.26),(.36,.95,.42),(1.45,.72,.22)]
-for k in 'wsak':
-  im=paint(Image.open(O+'u_%s.png'%k),k);im=im.crop((0,0,im.width,int(im.height*(1 if k=='k' else .66))));im=im.resize((round(im.width*200/im.height),200),Image.LANCZOS) if im.height>200 else im
+for k in 'wsakpmgjrc':
+  im=paint(Image.open(O+'u_%s.png'%k),k);im=im.crop((0,0,im.width,int(im.height*(1 if k in 'kjrc' else .66))));im=im.resize((round(im.width*200/im.height),200),Image.LANCZOS) if im.height>200 else im
   for p in range(4):
     a=np.array(im).astype(float)
     if p:

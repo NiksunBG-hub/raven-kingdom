@@ -72,5 +72,5 @@ N.join=async(code,name,cb)=>{const J={host:false,ph:'wait',code,log:[],k:0,q:[],
    eat(s.m);if(s.r)eat(s.r);const a=s.s&&s.s[pid];if(a&&a[1]===e)J.q=J.q.filter(x=>x[0]>a[0])}};
  T=await open(code,false,hear);const pub=J.pub=()=>{const o={v:N.ver,id:pid,e,n:txt(name,14),t:++n,a:J.log.length};let z=0;o.q=[];for(const x of J.q){z+=JSON.stringify(x).length;if(z>2500&&o.q.length)break;o.q.push(x)}if(J.hs)o.hs=J.hs;if(J.bye)o.bye=1;T.set(o)};
  J.timer=setInterval(pub,T.rate);pub();J.send=c=>{J.q.push([++J.seq,c]);pub()};J.quiet=()=>performance.now()-J.at;J.up=()=>!T.up||T.up();J.close=()=>{J.bye=1;pub();clearInterval(J.timer);setTimeout(()=>T.close(),400)};return J};
-N.ver='0.5.0';if(inClaude())try{window.claude.use('room').catch(()=>{})}catch(e){}
+N.ver='0.8.0';if(inClaude())try{window.claude.use('room').catch(()=>{})}catch(e){}
 })();

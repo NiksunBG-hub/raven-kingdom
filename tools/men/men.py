@@ -176,3 +176,121 @@ class Rider:
     r=s.m.pose(R,np.zeros(3))-s.m.J['pelvis']
     r=ap(r/s.S+np.array([0,-.1,3.72]))
     return np.concatenate([v,cl,ap(s.sd),r])*s.S+np.array([0,.25,0])
+
+def arm(b,R,P,side,W,Hh,pole=(0,0,-.12)):
+  """ръката отива в точка W (китка) със завъртане Hh"""
+  b.pose(R,P);J=b.J;u,l,h='upperarm_'+side,'lowerarm_'+side,'hand_'+side;S=b.pos[u];E=b.pos[l];a=np.linalg.norm(J[l]-J[u]);c=np.linalg.norm(J[h]-J[l]);R=R.copy()
+  d=np.array(W)-S;D=np.linalg.norm(d);n=d/D;D2=max(abs(a-c)+.02,min(D,(a+c)*.995));po=(E-S)-((E-S)@n)*n+np.array(pole);po-=(po@n)*n;po/=np.linalg.norm(po)
+  ca=(a*a+D2*D2-c*c)/(2*a*D2);el=S+a*(ca*n+math.sqrt(max(0,1-ca*ca))*po);we=S+n*D2
+  def al(v0,v1):
+    v0=v0/np.linalg.norm(v0);v1=v1/np.linalg.norm(v1);k=np.cross(v0,v1);co=v0@v1;K=np.array([[0,-k[2],k[1]],[k[2],0,-k[0]],[-k[1],k[0],0]]);return np.eye(3)+K+K@K/(1+co+1e-9)
+  R0=R[BI[u]].copy();R[BI[u]]=al(R0@(J[l]-J[u]),el-S)@R0;R1=R[BI[l]].copy();R[BI[l]]=al(R1@(J[h]-J[l]),we-el)@R1;R[BI[h]]=Hh
+  for i,k in enumerate(BN):
+    if k[-1]==side and k.split('_')[0] in('index','middle','ring','pinky','thumb'):q=fist[k[:-1]+'l'];M=np.diag([-1,1,1.]);R[i]=Hh@(q if side=='l' else M@q@M)
+  return R
+def grip(up,fwd,side='r'):
+  """завъртане на дланта: палецът (дръжката) сочи up, пръстите към fwd"""
+  y=-np.array(up,float);y/=np.linalg.norm(y);x=np.array(fwd,float);x=x-(x@y)*y;x/=np.linalg.norm(x);x=x if side=='l' else -x;return np.stack([x,y,np.cross(x,y)],1)
+def spearman():
+  b=Body();b.joints('modular_men/Adventurer');mt={'Green':'team','LightGreen':'leather','Brown2':'pants','Brown':'pantsD','Black':'boot','Grey':'leatherD'}
+  for k in('Body','Legs','Feet'):b.part('modular_men/Adventurer','Adventurer_'+k,mt)
+  b.part('modular_men/Adventurer','Adventurer_Head',{},drop=('Hair',));skirt(b,1.07,.68,.158,.135,.225,.165,'team',trim='leather');belt(b,1.06,.166,.145,.055,'leatherD')
+  st={'Metal':'steel','Metal_Dark':'steelD','Steel':'steel','Grey':'steel','LightSteel':'steel','DarkGrey':'Eye_Black','Black':'Eye_Black','Golden':'gold'}
+  b.prop('single_knight_pack/Helmet2','Head',.15,np.eye(3),(0,-.045,1.75),st)
+  up=np.array([0,-1,0.]);v,f=cyl(RH-up*.95,RH+up*1.15,.018,.016,8);b.rigid(v,f,['wood']*len(f),'hand_r');v,f=cyl(RH+up*1.12,RH+up*1.2,.03,.05,8);b.rigid(v,f,['steelD']*len(f),'hand_r');v,f=cyl(RH+up*1.2,RH+up*1.48,.055,.002,4);b.rigid(v,f,['steel']*len(f),'hand_r')
+  n=20;o=np.array([.5,-.06,1.53]);v=[];f=[];m=[]
+  for r,z in((.4,.0),(.38,.03),(.12,.075),(.0,.12)):v+=[o+[r*math.cos(6.2832*i/n),r*math.sin(6.2832*i/n),z] for i in range(n)]
+  for k in range(3):f+=[(k*n+i,k*n+(i+1)%n,(k+1)*n+(i+1)%n,(k+1)*n+i) for i in range(n)];m+=[('steel','team','steel')[k] if k!=1 else ('team' if (i//5)%2 else 'teamD') for i in range(n)]
+  f.append(tuple(range(n)));m.append('wood');b.rigid(np.array(v),f,m,'lowerarm_l');return b.done()
+def monk():
+  b=Body();b.joints('modular_men/Adventurer');mat('robe',hx('#8a7a60'),.95);mat('rope',hx('#d8c79a'),.9);mt={'Green':'robe','LightGreen':'robe','Brown2':'robe','Brown':'robe','Black':'leatherD','Grey':'robe'}
+  for k in('Body','Legs','Feet'):b.part('modular_men/Adventurer','Adventurer_'+k,mt)
+  b.part('modular_men/Adventurer','Adventurer_Head',{'Hair':'Hair_White','Eyebrows':'Hair_White'});b.part('modular_women/Medieval','Medieval_Head',{'DarkBrown':'team','Black':'teamD'},drop=('Skin','Brown','White'))
+  skirt(b,1.09,.1,.16,.138,.27,.235,'robe',trim='team',rings=9,sw=.72);belt(b,1.05,.17,.15,.045,'rope')
+  for y in(.0,.05):v,f=cyl((.06+y,-.2,1.04),(.08+y,-.24,.62),.012,.014,6);b.rigid(v,f,['rope']*len(f),'pelvis')
+  v,f=box((0,-.2,1.2),(.17,.03,.62));b.rigid(v,f,['team']*6,'spine_02')
+  up=np.array([0,-1,0.]);v,f=cyl(RH-up*1.0,RH+up*.85,.02,.018,8);b.rigid(v,f,['woodD']*len(f),'hand_r');ed=np.array([-1,0,0.])
+  for a,c in((RH+up*.8,RH+up*1.2),(RH+up*1.05-ed*.13,RH+up*1.05+ed*.13)):v,f=cyl(a,c,.026,.026,6);b.rigid(v,f,['gold']*len(f),'hand_r')
+  return b.done()
+def guard():
+  b=Body();b.joints('modular_men/King');mat('black',hx('#33343c'),.42,.65,.1);mat('cloak',hx('#1d1e25'),.9,0,.2);mt={'Blue':'team','Metal':'black','Metal_Dark':'black','Beige':'teamD','DarkBrown':'pantsD','Black':'black','Golden':'gold'}
+  for k in('Body','Legs','Feet'):b.part('modular_men/King','King_'+k,mt)
+  b.part('modular_men/Adventurer','Adventurer_Head',{},drop=('Hair',));skirt(b,1.05,.5,.168,.138,.25,.19,'team',trim='gold');belt(b,1.05,.176,.148,.07,'gold')
+  b.prop('single_knight_pack/Helmet3','Head',.158,np.eye(3),(0,-.045,1.70),{'Metal':'black','Metal_Dark':'black','Steel':'black','Grey':'black','LightSteel':'black','DarkGrey':'Eye_Black','Black':'Eye_Black','Golden':'gold'})
+  # перата на шлема
+  for sg in(-1,1):
+    for i in range(4):a=np.array([sg*.12,.0,1.8+i*.012]);c=a+np.array([sg*(.13+.03*i),.16+.05*i,.17-.055*i]);v,f=cyl(a,c,.035,.006,5);b.rigid(v,f,['cloak']*len(f),'Head')
+  # наметало
+  n=11;rg=8;v=[];w=[];f=[]
+  for k in range(rg):
+    q=k/(rg-1)
+    for i in range(n):
+      t=-1+2*i/(n-1);x=t*(.23+.15*q);y=.1+.05*(1-t*t)+.16*q+.025*math.cos(i*2.2)*q;z=1.5-.05*t*t-1.12*q-(.05 if i%2 and k==rg-1 else 0);v.append((x,y,z));r=np.zeros(len(BN));s=max(0,q-.35)/.65*.55;L=.5+.5*max(-1,min(1,x*3));r[BI['spine_03']]=max(0,1-q*2.2);r[BI['pelvis']]=1-r[BI['spine_03']]-s if q*2.2>1 or True else 0;r[BI['pelvis']]=max(0,r[BI['pelvis']]);r[BI['thigh_l']]=s*L;r[BI['thigh_r']]=s*(1-L);w.append(r/r.sum())
+  for k in range(rg-1):
+    for i in range(n-1):f.append((k*n+i,k*n+i+1,(k+1)*n+i+1,(k+1)*n+i))
+  b.add(np.array(v),f,['cloak']*len(f),np.array(w))
+  for sg in(-1,1):
+    for i in range(5):a=np.array([sg*(.13+.035*i),.02,1.56-.01*i]);c=a+np.array([sg*.05,.09,.035-.04*i]);v,f=cyl(a,c,.05,.012,6);b.rigid(v,f,['cloak']*len(f),'spine_03')
+  b.prop('single_knight_pack/Sword','hand_r',.32,SW,RH+np.array([0,-.04,0]),{'Golden':'gold'});return b.done()
+class HArcher(Rider):
+  def __init__(s):
+    import json
+    global HZ
+    HZ=HZ or {k:v for k,v in np.load('/root/w/b/horse.npz').items()};f,m=json.load(open('/root/w/b/horse.json'));s.m=archer();v0=HZ['rest'];s.nh=len(v0);mat('Main',hx('#b08a5c'),.6,0,.1,5);mat('Main_Dark',hx('#86663f'),.6,0,.1,5);mat('Main_Light',hx('#c7a575'),.6,0,.1,5)
+    f=[tuple(x) for x in f];m=['hHair' if x=='Hair' else x for x in m];c=np.array([v0[list(q)].mean(0) for q in f]);pick=[i for i in range(len(f)) if m[i].startswith('Main') and c[i,2]>2.45 and -.75<c[i,1]<1.15]
+    us=sorted({j for i in pick for j in f[i]});ix={j:i for i,j in enumerate(us)};s.us=np.array(us);s.hf=f;sv,sf=box((0,-.12,3.47),(.62,.95,.14));s.sd=np.concatenate([sv,box((0,.42,3.62),(.55,.12,.34))[0],box((0,-.6,3.6),(.3,.12,.3))[0]])
+    s.F=f+[tuple(ix[j]+s.nh for j in f[i]) for i in pick];s.M=m+['team' for i in pick];n=s.nh+len(us)
+    for k in range(3):s.F+=[tuple(j+n+8*k for j in q) for q in sf];s.M+=['leather']*6
+    n+=24;s.F+=[tuple(j+n for j in q) for q in s.m.F];s.M+=s.m.M;s.tri=np.array([[q[0],q[i],q[i+1]] for q in f for i in range(1,len(q)-1)]);s.v=np.concatenate([v0,v0[s.us],s.sd,s.m.v*2])
+class Machine:
+  """обсадна машина от твърди части: колела, рамо, греда"""
+  def __init__(s,kind):
+    s.kind=kind;s.P=[];s.F=[];s.M=[];s.n=0;H=.34;s.H=H;mat('hide',hx('#7d5d3c'),.95,0,.22,9)
+    def add(vf,m,g):
+      v,f=vf;s.P.append((np.array(v,float),g));s.F+=[tuple(i+s.n for i in q) for q in f];s.M+=(m if isinstance(m,list) else [m]*len(f));s.n+=len(v)
+    s.add=add;bm=lambda a,c,w,m='wood',g='body':add(cyl(a,c,w*.62,w*.62,6),m,g)
+    W=.62 if kind=='ram' else .6;ys=(-1.05,1.05) if kind=='ram' else (-.95,1.0);s.ax=[]
+    for i,(sx,y) in enumerate([(a,c) for a in(-1,1) for c in ys]):
+      g='w%d'%i;c=np.array([sx*(W+.14),y,H]);s.ax.append(c);n=14
+      for k in range(n):p=lambda t:c+np.array([0,math.cos(t),math.sin(t)])*H*.92;add(cyl(p(6.2832*k/n),p(6.2832*(k+1)/n),.05,.05,5),'woodD',g)
+      for k in range(4):t=math.pi*k/4;d=np.array([0,math.cos(t),math.sin(t)])*H*.9;add(cyl(c-d,c+d,.032,.032,5),'wood',g)
+      add(cyl(c-[.1,0,0],c+[.1,0,0],.09,.09,8),'steelD',g)
+    for y in ys:bm((-W-.1,y,H),(W+.1,y,H),.1,'woodD')
+    if kind=='ram':
+      for sx in(-1,1):
+        bm((sx*W,-1.45,.5),(sx*W,1.45,.5),.17)
+        for y in(-1.35,0,1.35):bm((sx*W,y,.5),(sx*W*.95,y,1.35),.13);bm((sx*W*.95,y,1.35),(0,y,1.95),.12,'woodD')
+      for y in(-1.35,0,1.35):bm((-W,y,.5),(W,y,.5),.13)
+      bm((0,-1.6,1.95),(0,1.6,1.95),.13)
+      nn=9
+      for sx in(-1,1):
+        for k in range(nn):
+          y0=-1.62+3.24*k/nn;y1=y0+3.24/nn-.015
+          for r in range(3):a,c_=r/3,(r+1)/3+.03;p=lambda t,o:np.array([sx*(.0+(W+.2)*t),0,2.03-(.78)*t+o]);m='team' if k in(1,4,7) else 'hide';v=[p(a,.05)+[0,y0,0],p(a,.05)+[0,y1,0],p(c_,.09)+[0,y1,0],p(c_,.09)+[0,y0,0],p(a,0)+[0,y0,0],p(a,0)+[0,y1,0],p(c_,.02)+[0,y1,0],p(c_,.02)+[0,y0,0]];add((v,[(0,1,2,3),(7,6,5,4),(0,3,7,4),(1,5,6,2),(3,2,6,7),(0,4,5,1)]),m,'body')
+      add(cyl((0,-1.75,.98),(0,1.35,.98),.19,.18,12),['bark']*12+['cut']*2,'log');add(cyl((0,-2.0,.98),(0,-1.6,.98),.12,.25,10),'steelD','log')
+      for y in(-1.3,0,1.2):add(cyl((0,y-.05,.98),(0,y+.05,.98),.215,.215,12),'steelD','log')
+      for y in(-.9,.9):
+        for sx in(-1,1):add(cyl((sx*.1,y,1.0),(sx*.2,y,1.78),.018,.018,5),'string','body')
+    else:
+      for sx in(-1,1):bm((sx*W,-1.4,.5),(sx*W,1.5,.5),.18);bm((sx*W,-.25,.5),(sx*W,-.25,1.75),.17);bm((sx*W,.75,.55),(sx*W,-.25,1.6),.12,'woodD');bm((sx*W,-1.2,.55),(sx*W,-.25,1.6),.12,'woodD');add(box((sx*(W+.13),.25,.78),(.05,.75,.5)),'team','body');add(box((sx*(W+.14),.25,.78),(.055,.1,.52)),'gold','body')
+      for y in(-1.35,-.5,.5,1.4):bm((-W,y,.5),(W,y,.5),.15)
+      bm((-W-.08,-.25,1.72),(W+.08,-.25,1.72),.2);add(cyl((-W*.95,-.05,.78),(W*.95,-.05,.78),.15,.15,10),'string','body');add(cyl((0,-.42,1.72),(0,-.16,1.72),.17,.17,10),'hide','body')
+      s.piv=np.array([0,-.05,.78]);add(cyl((0,-.05,.78),(0,2.0,.78),.085,.07,8),'cut','arm');add(cyl((0,2.0,.72),(0,2.0,.98),.12,.27,12),'woodD','arm');s.rk=s.n
+      ph=(1+5**.5)/2;v=np.array([(0,1,ph),(0,-1,ph),(0,1,-ph),(0,-1,-ph),(1,ph,0),(-1,ph,0),(1,-ph,0),(-1,-ph,0),(ph,0,1),(-ph,0,1),(ph,0,-1),(-ph,0,-1)])*.11+[0,2.0,1.02];add((v,[(0,1,8),(0,8,4),(0,4,5),(0,5,9),(0,9,1),(1,6,8),(8,6,10),(8,10,4),(4,10,2),(4,2,5),(5,2,11),(5,11,9),(9,11,7),(9,7,1),(1,7,6),(3,6,7),(3,10,6),(3,2,10),(3,11,2),(3,7,11)]),'stone','rock')
+    s.v=np.concatenate([p for p,_ in s.P])
+  def frame(s,roll=0,arm=8,log=0,rock=1,die=0,bob=0):
+    o=[]
+    for i,(v,g) in enumerate(s.P):
+      v=v.copy()
+      if g[0]=='w':c=s.ax[int(g[1])];v=(v-c)@rot('x',-roll*360).T+c
+      if g in('arm','rock') :
+        v=(v-s.piv)@rot('x',-arm if False else arm).T+s.piv
+        if g=='rock' and not rock:v=v*0+s.piv
+      if g=='log':v=v+[0,log,.08*abs(log)]
+      if g[0]!='w':v=v+[0,0,bob]
+      if die:
+        h=(i*37%11)/11;q=min(1,die*(1.25-.35*h));c=v.mean(0)
+        if g[0]=='w':sg=1 if c[0]>0 else -1;a=min(90,q*q*110);v=(v-c)@rot('y',sg*a).T+c;v+= [sg*.45*q,0,(0.06-s.H)*q*q if a>60 else 0]
+        else:v=(v-c)@(rot('z',(h-.5)*50*q)@rot('x',(h-.4)*46*q)).T+c;v+=[(h-.5)*.7*q*(1 if i%2 else -1),(.5-h)*.7*q,0];v[:,2]=v[:,2]*(1-.8*q*q)+.05
+      o.append(v)
+    return np.concatenate(o)
